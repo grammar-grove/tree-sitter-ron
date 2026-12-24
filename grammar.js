@@ -20,7 +20,9 @@ module.exports = grammar({
   externals: ($) => [$._string_content, $.raw_string, $.float, $.block_comment],
 
   rules: {
-    source_file: ($) => seq($._value),
+    source_file: ($) => seq(repeat($.extension_attribute), $._value),
+
+    extension_attribute: ($) => seq("#", "!", "[", "enable", "(", sepBy1(",", $.identifier), optional(","), ")", "]"),
 
     _value: ($) =>
       choice(
@@ -58,11 +60,14 @@ module.exports = grammar({
 
     struct_entry: ($) => seq($.identifier, ":", $._value),
 
-    _literal: ($) => choice($.string, $.char, $.boolean, $.integer, $.float, $.negative),
+    _literal: ($) => choice($.string, $.char, $.boolean, $.integer, $.float, $.negative, $.positive),
 
-    integer: (_) => token(seq(choice(/[0-9][0-9_]*/, /0x[0-9a-fA-F_]+/, /0b[01_]+/, /0o[0-7_]+/))),
+    integer: (_) =>
+      token(seq(choice(/[0-9][0-9_]*/, /0x[0-9a-fA-F_]+/, /0b[01_]+/, /0o[0-7_]+/), optional(/[iu](8|16|32|64|128)/))),
 
     negative: ($) => seq("-", choice($.integer, $.float)),
+
+    positive: ($) => seq("+", choice($.integer, $.float)),
 
     string: ($) =>
       choice(

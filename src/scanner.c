@@ -83,17 +83,22 @@ bool tree_sitter_ron_external_scanner_scan(void *payload, TSLexer *lexer, const 
         }
     }
 
-    if (valid_symbols[FLOAT] && iswdigit(lexer->lookahead)) {
+    if (valid_symbols[FLOAT] && (iswdigit(lexer->lookahead) || lexer->lookahead == '.')) {
         lexer->result_symbol = FLOAT;
 
+        // A float may start with its dot, as in `.5`, but the dot needs a digit after it.
+        bool leading_dot = lexer->lookahead == '.';
         advance(lexer);
+        if (leading_dot && !iswdigit(lexer->lookahead)) {
+            return false;
+        }
         while (is_num_char(lexer->lookahead)) {
             advance(lexer);
         }
 
-        bool has_fraction = false, has_exponent = false;
+        bool has_fraction = leading_dot, has_exponent = false;
 
-        if (lexer->lookahead == '.') {
+        if (!leading_dot && lexer->lookahead == '.') {
             has_fraction = true;
             advance(lexer);
             if (iswalpha(lexer->lookahead)) {
@@ -129,7 +134,8 @@ bool tree_sitter_ron_external_scanner_scan(void *payload, TSLexer *lexer, const 
             lexer->mark_end(lexer);
         }
 
-        if (!has_exponent && !has_fraction) {
+        // Without a dot or an exponent only the `f32` and `f64` suffixes make a float.
+        if (!has_exponent && !has_fraction && lexer->lookahead != 'f') {
             return false;
         }
 

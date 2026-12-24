@@ -44,7 +44,20 @@
 
 [
   "-"
+  "+"
 ] @operator
+
+(extension_attribute
+  [
+    "#"
+    "!"
+  ] @punctuation.special)
+
+(extension_attribute
+  "enable" @keyword)
+
+(extension_attribute
+  (identifier) @constant)
 
 ; Special
 ;------------
