@@ -181,6 +181,7 @@
   {
     "type": "source_file",
     "named": true,
+    "root": true,
     "fields": {},
     "children": {
       "multiple": false,
@@ -243,6 +244,10 @@
       "types": [
         {
           "type": "escape_sequence",
+          "named": true
+        },
+        {
+          "type": "raw_string",
           "named": true
         }
       ]
@@ -474,7 +479,8 @@
   },
   {
     "type": "block_comment",
-    "named": true
+    "named": true,
+    "extra": true
   },
   {
     "type": "escape_sequence",
@@ -498,6 +504,11 @@
   },
   {
     "type": "line_comment",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "raw_string",
     "named": true
   },
   {
