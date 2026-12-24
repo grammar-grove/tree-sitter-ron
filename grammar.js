@@ -13,171 +13,79 @@
 // @ts-check
 
 module.exports = grammar({
-  name: 'ron',
+  name: "ron",
 
-  extras: $ => [
-    /\s/,
-    $.line_comment,
-    $.block_comment,
-  ],
+  extras: ($) => [/\s/, $.line_comment, $.block_comment],
 
-  externals: $ => [
-    $._string_content,
-    $.raw_string,
-    $.float,
-    $.block_comment,
-  ],
+  externals: ($) => [$._string_content, $.raw_string, $.float, $.block_comment],
 
   rules: {
-    source_file: $ => seq(
-      $._value,
-    ),
+    source_file: ($) => seq($._value),
 
-    _value: $ => choice(
-      $.array,
-      $.map,
-      $.struct,
-      $.tuple,
-
-      $._literal,
-
-      $.enum_variant,
-    ),
-
-    enum_variant: $ => $.identifier,
-
-    array: $ => seq(
-      '[',
-      sepBy(',', $._value),
-      optional(','),
-      ']',
-    ),
-
-    map: $ => seq(
-      '{',
-      sepBy(',', $.map_entry),
-      optional(','),
-      '}',
-    ),
-
-    struct: $ => choice(
-      $.unit_struct,
-      $._tuple_struct,
-      $._named_struct,
-    ),
-
-    unit_struct: _ => choice(
-      '()',
-    ),
-
-    struct_name: $ => $.identifier,
-
-    _tuple_struct: $ => seq(
-      $.struct_name,
-      $.tuple,
-    ),
-
-    _named_struct: $ => seq(
-      optional($.struct_name),
-      field('body', $._struct_body),
-    ),
-
-    _struct_body: $ => seq(
-      '(',
-      sepBy(',', $.struct_entry),
-      optional(','),
-      ')',
-    ),
-
-    tuple: $ => seq(
-      '(',
-      sepBy1(',', $._value),
-      optional(','),
-      ')',
-    ),
-
-    map_entry: $ => seq(
-      $._value,
-      ':',
-      $._value,
-    ),
-
-    struct_entry: $ => seq(
-      $.identifier,
-      ':',
-      $._value,
-    ),
-
-    _literal: $ => choice(
-      $.string,
-      $.char,
-      $.boolean,
-      $.integer,
-      $.float,
-      $.negative,
-    ),
-
-    integer: _ => token(seq(
+    _value: ($) =>
       choice(
-        /[0-9][0-9_]*/,
-        /0x[0-9a-fA-F_]+/,
-        /0b[01_]+/,
-        /0o[0-7_]+/,
+        $.array,
+        $.map,
+        $.struct,
+        $.tuple,
+
+        $._literal,
+
+        $.enum_variant,
       ),
-    )),
 
-    negative: $ => seq('-', choice($.integer, $.float)),
+    enum_variant: ($) => $.identifier,
 
-    string: $ => choice(
-      $.raw_string,
-      seq(
-        alias(/b?"/, '"'),
-        repeat(choice(
-          $._escape_sequence,
-          $._string_content,
-        )),
-        token.immediate('"'),
-      ),
-    ),
+    array: ($) => seq("[", sepBy(",", $._value), optional(","), "]"),
 
-    char: $ => seq(
-      optional('b'),
-      '\'',
-      optional(choice(
-        $._escape_sequence,
-        /[^\\']/,
-      )),
-      '\'',
-    ),
+    map: ($) => seq("{", sepBy(",", $.map_entry), optional(","), "}"),
 
-    _escape_sequence: $ =>
+    struct: ($) => choice($.unit_struct, $._tuple_struct, $._named_struct),
+
+    unit_struct: (_) => choice("()"),
+
+    struct_name: ($) => $.identifier,
+
+    _tuple_struct: ($) => seq($.struct_name, $.tuple),
+
+    _named_struct: ($) => seq(optional($.struct_name), field("body", $._struct_body)),
+
+    _struct_body: ($) => seq("(", sepBy(",", $.struct_entry), optional(","), ")"),
+
+    tuple: ($) => seq("(", sepBy1(",", $._value), optional(","), ")"),
+
+    map_entry: ($) => seq($._value, ":", $._value),
+
+    struct_entry: ($) => seq($.identifier, ":", $._value),
+
+    _literal: ($) => choice($.string, $.char, $.boolean, $.integer, $.float, $.negative),
+
+    integer: (_) => token(seq(choice(/[0-9][0-9_]*/, /0x[0-9a-fA-F_]+/, /0b[01_]+/, /0o[0-7_]+/))),
+
+    negative: ($) => seq("-", choice($.integer, $.float)),
+
+    string: ($) =>
       choice(
-        prec(2, token.immediate(seq('\\', /[^abfnrtvxu'\"\\\?]/))),
-        prec(1, $.escape_sequence),
+        $.raw_string,
+        seq(alias(/b?"/, '"'), repeat(choice($._escape_sequence, $._string_content)), token.immediate('"')),
       ),
-    escape_sequence: _ => token.immediate(
-      seq('\\',
-        choice(
-          /[^xu]/,
-          /[0-7]{1,3}/,
-          /u[0-9a-fA-F]{4}/,
-          /u\{[0-9a-fA-F]+\}/,
-          /x[0-9a-fA-F]{2}/,
-        ),
-      )),
 
-    boolean: _ => choice('true', 'false'),
+    char: ($) => seq(optional("b"), "'", optional(choice($._escape_sequence, /[^\\']/)), "'"),
 
-    identifier: _ => /(r#)?[_\p{XID_Start}][_\p{XID_Continue}]*/,
+    _escape_sequence: ($) =>
+      choice(prec(2, token.immediate(seq("\\", /[^abfnrtvxu'\"\\\?]/))), prec(1, $.escape_sequence)),
+    escape_sequence: (_) =>
+      token.immediate(
+        seq("\\", choice(/[^xu]/, /[0-7]{1,3}/, /u[0-9a-fA-F]{4}/, /u\{[0-9a-fA-F]+\}/, /x[0-9a-fA-F]{2}/)),
+      ),
 
-    comment: $ => choice(
-      $.line_comment,
-      $.block_comment,
-    ),
+    boolean: (_) => choice("true", "false"),
 
-    line_comment: _ => token(seq(
-      '//', /.*/,
-    )),
+    identifier: (_) => /(r#)?[_\p{XID_Start}][_\p{XID_Continue}]*/,
+
+    comment: ($) => choice($.line_comment, $.block_comment),
+
+    line_comment: (_) => token(seq("//", /.*/)),
   },
 });
 

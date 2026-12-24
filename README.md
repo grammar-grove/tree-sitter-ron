@@ -1,34 +1,37 @@
 # tree-sitter-ron
 
-[![Build Status](https://github.com/amaanq/tree-sitter-ron/workflows/CI/badge.svg)](https://github.com/amaanq/tree-sitter-ron/workflows/CI/badge.svg)
-[![Discord](https://img.shields.io/discord/1063097320771698699?logo=discord)](https://discord.gg/w7nTvsVJhm)
+[![CI](https://github.com/grammar-grove/tree-sitter-ron/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-ron/actions/workflows/ci.yml)
 
-[Rust Object Notation (RON)](https://github.com/ron-rs/ron) grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter)
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for RON, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-## Syntax Highlighting
+## Origin
 
-An example of the [zee](https://github.com/zee-editor/zee) text editor using
-the grammar for syntax highlighting
+Forked from [tree-sitter-grammars/tree-sitter-ron](https://github.com/tree-sitter-grammars/tree-sitter-ron) with its history. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-<p align="center">
-  <img alt="Syntax highlighting screenshot"
-       src="https://user-images.githubusercontent.com/797170/167315050-676a578a-e713-44a6-8dea-6ba98bd23d33.png"
-       width="640px">
-</p>
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
 
 ## License
 
-This project is licensed under either of
-
-* Apache License, Version 2.0, ([LICENSE-APACHE](LICENSE-APACHE) or
-   <http://www.apache.org/licenses/LICENSE-2.0>)
-* MIT license ([LICENSE-MIT](LICENSE-MIT) or
-   <http://opensource.org/licenses/MIT>)
-
-at your discretion.
-
-## Contributing
-
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion by you, as defined in the Apache-2.0 license, shall be dual
-licensed as above, without any additional terms or conditions.
+[MIT](LICENSE) or [Apache-2.0](LICENSE-APACHE), at your option, with the upstream authors' copyright retained. Parts of
+`src/scanner.c` follow [tree-sitter-rust](https://github.com/tree-sitter/tree-sitter-rust) (MIT, Maxim Sokolov).
