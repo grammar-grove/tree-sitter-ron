@@ -17,7 +17,7 @@ module.exports = grammar({
 
   extras: ($) => [/\s/, $.line_comment, $.block_comment],
 
-  externals: ($) => [$._string_content, $.raw_string, $.float, $.block_comment],
+  externals: ($) => [$._string_content, $.raw_string, $._float, $.block_comment],
 
   rules: {
     source_file: ($) => seq(repeat($.extension_attribute), $._value),
@@ -38,9 +38,9 @@ module.exports = grammar({
 
     enum_variant: ($) => $.identifier,
 
-    array: ($) => seq("[", sepBy(",", $._value), optional(","), "]"),
+    array: ($) => seq("[", commaList($._value), "]"),
 
-    map: ($) => seq("{", sepBy(",", $.map_entry), optional(","), "}"),
+    map: ($) => seq("{", commaList($.map_entry), "}"),
 
     struct: ($) => choice($.unit_struct, $._tuple_struct, $._named_struct),
 
@@ -52,18 +52,21 @@ module.exports = grammar({
 
     _named_struct: ($) => seq(optional($.struct_name), field("body", $._struct_body)),
 
-    _struct_body: ($) => seq("(", sepBy(",", $.struct_entry), optional(","), ")"),
+    _struct_body: ($) => seq("(", commaList($.struct_entry), ")"),
 
     tuple: ($) => seq("(", sepBy1(",", $._value), optional(","), ")"),
 
     map_entry: ($) => seq($._value, ":", $._value),
 
-    struct_entry: ($) => seq($.identifier, ":", $._value),
+    // `inf` and `NaN` are floats as values but ordinary names as fields.
+    struct_entry: ($) => seq(choice($.identifier, alias(choice("inf", "NaN"), $.identifier)), ":", $._value),
 
     _literal: ($) => choice($.string, $.char, $.boolean, $.integer, $.float, $.negative, $.positive),
 
     integer: (_) =>
       token(seq(choice(/[0-9][0-9_]*/, /0x[0-9a-fA-F_]+/, /0b[01_]+/, /0o[0-7_]+/), optional(/[iu](8|16|32|64|128)/))),
+
+    float: ($) => choice($._float, "inf", "NaN"),
 
     negative: ($) => seq("-", choice($.integer, $.float)),
 
@@ -75,18 +78,16 @@ module.exports = grammar({
         seq(alias(/b?"/, '"'), repeat(choice($._escape_sequence, $._string_content)), token.immediate('"')),
       ),
 
-    char: ($) => seq(optional("b"), "'", optional(choice($._escape_sequence, /[^\\']/)), "'"),
+    char: ($) => seq(optional("b"), "'", choice($._escape_sequence, token.immediate(/[^\\']/)), "'"),
 
-    _escape_sequence: ($) =>
-      choice(prec(2, token.immediate(seq("\\", /[^abfnrtvxu'\"\\\?]/))), prec(1, $.escape_sequence)),
-    escape_sequence: (_) =>
-      token.immediate(
-        seq("\\", choice(/[^xu]/, /[0-7]{1,3}/, /u[0-9a-fA-F]{4}/, /u\{[0-9a-fA-F]+\}/, /x[0-9a-fA-F]{2}/)),
-      ),
+    _escape_sequence: ($) => $.escape_sequence,
+    // The escapes RON itself reads; anything else is an error there.
+    escape_sequence: (_) => token.immediate(/\\(["'\\nrt0]|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\})/),
 
     boolean: (_) => choice("true", "false"),
 
-    identifier: (_) => /(r#)?[_\p{XID_Start}][_\p{XID_Continue}]*/,
+    // A raw identifier may also hold `.`, `+` and `-`.
+    identifier: (_) => choice(/[_\p{XID_Start}][_\p{XID_Continue}]*/, /r#[_\p{XID_Continue}.+-]+/),
 
     comment: ($) => choice($.line_comment, $.block_comment),
 
@@ -108,14 +109,12 @@ function sepBy1(sep, rule) {
 }
 
 /**
- * Creates a rule to optionally match one or more of the rules separated by the separator.
+ * A comma-separated list, possibly empty, with an optional trailing comma after its last item.
  *
- * @param {string|RegExp} sep - The separator to use.
- * @param {Rule|RegExp} rule
+ * @param {Rule} rule
  *
  * @return {ChoiceRule}
- *
  */
-function sepBy(sep, rule) {
-  return optional(sepBy1(sep, rule));
+function commaList(rule) {
+  return optional(seq(sepBy1(",", rule), optional(",")));
 }

@@ -109,6 +109,16 @@
     }
   },
   {
+    "type": "float",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "identifier",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "map",
     "named": true,
     "fields": {},
@@ -536,6 +546,10 @@
     "named": false
   },
   {
+    "type": "NaN",
+    "named": false
+  },
+  {
     "type": "[",
     "named": false
   },
@@ -565,12 +579,8 @@
     "named": false
   },
   {
-    "type": "float",
-    "named": true
-  },
-  {
-    "type": "identifier",
-    "named": true
+    "type": "inf",
+    "named": false
   },
   {
     "type": "integer",

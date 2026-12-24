@@ -28,7 +28,7 @@ bool tree_sitter_ron_external_scanner_scan(void *payload, TSLexer *lexer, const 
             if (lexer->lookahead == '\"' || lexer->lookahead == '\\') {
                 break;
             }
-            if (lexer->lookahead == 0) {
+            if (lexer->eof(lexer)) {
                 return false;
             }
             has_content = true;
@@ -101,9 +101,8 @@ bool tree_sitter_ron_external_scanner_scan(void *payload, TSLexer *lexer, const 
         if (!leading_dot && lexer->lookahead == '.') {
             has_fraction = true;
             advance(lexer);
-            if (iswalpha(lexer->lookahead)) {
-                // The dot is followed by a letter: 1.max(2) => not a float but an
-                // integer
+            if (iswalpha(lexer->lookahead) && lexer->lookahead != 'e' && lexer->lookahead != 'E') {
+                // `1.x` is not a float; `1.e5` is one.
                 return false;
             }
 
@@ -118,14 +117,15 @@ bool tree_sitter_ron_external_scanner_scan(void *payload, TSLexer *lexer, const 
         lexer->mark_end(lexer);
 
         if (lexer->lookahead == 'e' || lexer->lookahead == 'E') {
-            has_exponent = true;
             advance(lexer);
             if (lexer->lookahead == '+' || lexer->lookahead == '-') {
                 advance(lexer);
             }
-            if (!is_num_char(lexer->lookahead)) {
-                return true;
+            if (!iswdigit(lexer->lookahead)) {
+                // Not an exponent: the token ends before the `e`, if what precedes it is a float.
+                return has_fraction;
             }
+            has_exponent = true;
             advance(lexer);
             while (is_num_char(lexer->lookahead)) {
                 advance(lexer);
@@ -139,7 +139,7 @@ bool tree_sitter_ron_external_scanner_scan(void *payload, TSLexer *lexer, const 
             return false;
         }
 
-        if (lexer->lookahead != 'u' && lexer->lookahead != 'i' && lexer->lookahead != 'f') {
+        if (lexer->lookahead != 'f') {
             return true;
         }
         advance(lexer);

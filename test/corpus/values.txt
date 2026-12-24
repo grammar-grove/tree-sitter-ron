@@ -1,0 +1,135 @@
+========================================
+Signed and unsigned infinity and NaN
+========================================
+
+[inf, -inf, +NaN, NaN, infinity]
+
+---
+
+(source_file
+  (array
+    (float)
+    (negative
+      (float))
+    (positive
+      (float))
+    (float)
+    (enum_variant
+      (identifier))))
+
+========================================
+Fields named inf and NaN
+========================================
+
+(inf: 1, NaN: inf)
+
+---
+
+(source_file
+  (struct
+    (struct_entry
+      (identifier)
+      (integer))
+    (struct_entry
+      (identifier)
+      (float))))
+
+========================================
+Raw identifiers
+========================================
+
+(r#kebab-case: r#v1.0+beta)
+
+---
+
+(source_file
+  (struct
+    (struct_entry
+      (identifier)
+      (enum_variant
+        (identifier)))))
+
+========================================
+Exponent after a bare dot
+========================================
+
+[1.e5, 2e+3]
+
+---
+
+(source_file
+  (array
+    (float)
+    (float)))
+
+========================================
+Escapes in characters and strings
+========================================
+
+['\0', '\u{1F600}', "\x41\'"]
+
+---
+
+(source_file
+  (array
+    (char
+      (escape_sequence))
+    (char
+      (escape_sequence))
+    (string
+      (escape_sequence)
+      (escape_sequence))))
+
+========================================
+Errors: comma in an empty list
+:error
+========================================
+
+[,]
+
+---
+
+========================================
+Errors: comma in empty struct
+:error
+========================================
+
+Point(,)
+
+---
+
+========================================
+Errors: empty character
+:error
+========================================
+
+''
+
+---
+
+========================================
+Errors: unknown escape
+:error
+========================================
+
+"a\qb"
+
+---
+
+========================================
+Errors: integer suffix on a float
+:error
+========================================
+
+1.5u8
+
+---
+
+========================================
+Errors: exponent without digits
+:error
+========================================
+
+1e
+
+---
