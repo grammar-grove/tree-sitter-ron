@@ -10,6 +10,11 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for RON, mai
 Forked from [tree-sitter-grammars/tree-sitter-ron](https://github.com/tree-sitter-grammars/tree-sitter-ron) with its history. Upstream changes are
 merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
+## Limitations
+
+A file that opens many block comments or raw strings and closes none takes time quadratic in its size: each opener
+is scanned to the end of the file before it is reported as an error.
+
 ## Use
 
 This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which

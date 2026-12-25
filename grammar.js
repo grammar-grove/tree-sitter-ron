@@ -15,7 +15,8 @@
 module.exports = grammar({
   name: "ron",
 
-  extras: ($) => [/\s/, $.line_comment, $.block_comment],
+  // RON also skips the left-to-right and right-to-left marks.
+  extras: ($) => [/[\s\u200E\u200F]/, $.line_comment, $.block_comment],
 
   externals: ($) => [$._string_content, $.raw_string, $._float, $.block_comment],
 
@@ -34,7 +35,20 @@ module.exports = grammar({
         $._literal,
 
         $.enum_variant,
+
+        $.range,
       ),
+
+    // `a..b`, `a..=b`, `a..`, `..b`, `..=b` and `..`.
+    range: ($) =>
+      choice(
+        seq(field("start", $._number), "..=", field("end", $._number)),
+        seq(field("start", $._number), "..", optional(field("end", $._number))),
+        seq("..=", field("end", $._number)),
+        seq("..", optional(field("end", $._number))),
+      ),
+
+    _number: ($) => choice($.integer, $.float, $.negative, $.positive),
 
     enum_variant: ($) => $.identifier,
 
@@ -58,8 +72,9 @@ module.exports = grammar({
 
     map_entry: ($) => seq($._value, ":", $._value),
 
-    // `inf` and `NaN` are floats as values but ordinary names as fields.
-    struct_entry: ($) => seq(choice($.identifier, alias(choice("inf", "NaN"), $.identifier)), ":", $._value),
+    // `inf`, `NaN`, `true` and `false` are values but ordinary names as fields.
+    struct_entry: ($) =>
+      seq(choice($.identifier, alias(choice("inf", "NaN", "true", "false"), $.identifier)), ":", $._value),
 
     _literal: ($) => choice($.string, $.char, $.boolean, $.integer, $.float, $.negative, $.positive),
 
@@ -75,12 +90,20 @@ module.exports = grammar({
     string: ($) =>
       choice(
         $.raw_string,
-        seq(alias(/b?"/, '"'), repeat(choice($._escape_sequence, $._string_content)), token.immediate('"')),
+        seq(
+          alias(/b?"/, '"'),
+          repeat(choice($._escape_sequence, alias($._line_continuation, $.escape_sequence), $._string_content)),
+          token.immediate('"'),
+        ),
       ),
 
-    char: ($) => seq(optional("b"), "'", choice($._escape_sequence, token.immediate(/[^\\']/)), "'"),
+    char: ($) =>
+      // The `b` of a byte is part of the quote, so that `b` alone stays a name.
+      seq(alias(/b?'/, "'"), choice($._escape_sequence, token.immediate(/[^\\']/)), "'"),
 
     _escape_sequence: ($) => $.escape_sequence,
+    // A backslash at the end of a line continues the string, in strings only.
+    _line_continuation: (_) => token.immediate(/\\\r?\n/),
     // The escapes RON itself reads; anything else is an error there.
     escape_sequence: (_) => token.immediate(/\\(["'\\nrt0]|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\})/),
 
